@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Canteen – Token System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4fff6;          /* Light green background */
+    --surface: #ffffff;     /* White cards */
+    --surface2: #e8fce9;    /* Soft green panels */
+    --border: #ccebd1;      /* Light green border */
+    --accent: #22c55e;      /* Main green */
+    --accent2: #16a34a;     /* Darker green */
+    --green: #22c55e;
+    --blue: #3b82f6;
+    --red: #ef4444;
+    --purple: #a855f7;
+    --text: #14532d;        /* Dark green text */
+    --muted: #4b5563;       /* Soft gray */
+    --radius: 12px;
+}
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+  h1,h2,h3,h4 { font-family: 'Syne', sans-serif; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── LANDING ── */
+  #screen-landing {
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, #22c55e22 0%, transparent 70%), var(--bg);
+    text-align: center; padding: 2rem;
+  }
+  .landing-logo { font-size: 3.5rem; margin-bottom: .5rem; }
+  .landing-title { font-size: clamp(2rem,5vw,3.5rem); font-weight: 800; color: var(--accent); letter-spacing: -1px; }
+  .landing-sub { color: var(--muted); margin: .75rem 0 2.5rem; font-size: 1.1rem; }
+  .btn-group { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn { padding: .75rem 1.8rem; border: none; border-radius: var(--radius); cursor: pointer; font-family: 'Syne', sans-serif; font-weight: 600; font-size: .95rem; transition: all .2s; }
+  .btn-primary { background: var(--accent); color: #111; }
+  .btn-primary:hover { background: #f7b84b; transform: translateY(-2px); box-shadow: 0 8px 24px #f5a62344; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--surface); transform: translateY(-2px); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-sm { padding: .4rem 1rem; font-size: .82rem; border-radius: 8px; }
+
+  /* ── AUTH ── */
+  .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem;
+    background: radial-gradient(ellipse 60% 50% at 50% 0%, #f5a62318 0%, transparent 60%), var(--bg); }
+  .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2.5rem; width: 100%; max-width: 420px; }
+  .auth-card h2 { font-size: 1.8rem; margin-bottom: .3rem; color: var(--accent); }
+  .auth-card p { color: var(--muted); margin-bottom: 1.5rem; font-size: .9rem; }
+  .form-group { margin-bottom: 1.1rem; }
+  .form-group label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .4rem; font-weight: 500; }
+  .form-control { width: 100%; padding: .7rem 1rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: .95rem; transition: border-color .2s; outline: none; }
+  .form-control:focus { border-color: var(--accent); }
+  .auth-links { margin-top: 1.2rem; text-align: center; font-size: .88rem; color: var(--muted); }
+  .auth-links a { color: var(--accent); text-decoration: none; cursor: pointer; }
+  .alert { padding: .65rem 1rem; border-radius: 8px; font-size: .88rem; margin-bottom: 1rem; }
+  .alert-error { background: #ef444422; border: 1px solid #ef444455; color: #fca5a5; }
+  .alert-success { background: #22c55e22; border: 1px solid #22c55e55; color: #86efac; }
+
+  /* ── NAVBAR ── */
+  .navbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: .9rem 2rem; display: flex; align-items: center; gap: 1rem; }
+  .nav-brand { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--accent); margin-right: auto; }
+  .nav-user { font-size: .85rem; color: var(--muted); }
+  .nav-badge { background: var(--accent); color: #111; font-size: .7rem; padding: .2rem .6rem; border-radius: 99px; font-weight: 700; margin-left: .5rem; }
+
+  /* ── MAIN LAYOUT ── */
+  .main-layout { display: flex; flex: 1; min-height: calc(100vh - 57px); }
+  .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); padding: 1.5rem 1rem; flex-shrink: 0; }
+  .sidebar-item { display: flex; align-items: center; gap: .7rem; padding: .65rem .9rem; border-radius: 8px; cursor: pointer; font-size: .9rem; color: var(--muted); transition: all .15s; margin-bottom: .2rem; }
+  .sidebar-item:hover, .sidebar-item.active { background: var(--surface2); color: var(--text); }
+  .sidebar-item.active { color: var(--accent); }
+  .sidebar-icon { font-size: 1.1rem; }
+  .content { flex: 1; padding: 2rem; overflow-y: auto; }
+
+  /* ── PANELS ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .panel-title { font-size: 1.6rem; font-weight: 700; }
+
+  /* ── CARDS ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+  .card + .card { margin-top: 1rem; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem 1.5rem; }
+  .stat-label { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: .3rem; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--accent); }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  thead tr { border-bottom: 2px solid var(--border); }
+  th { padding: .75rem 1rem; text-align: left; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+  td { padding: .75rem 1rem; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  /* ── STATUS BADGE ── */
+  .badge { display: inline-block; padding: .25rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 600; }
+  .badge-waiting  { background: #78350f33; color: #fbbf24; border: 1px solid #fbbf2444; }
+  .badge-preparing{ background: #1d4ed833; color: #60a5fa; border: 1px solid #60a5fa44; }
+  .badge-ready    { background: #14532d33; color: #4ade80; border: 1px solid #4ade8044; }
+  .badge-collected{ background: #33333355; color: #9ca3af; border: 1px solid #9ca3af33; }
+
+  /* ── MENU GRID ── */
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 1rem; }
+  .menu-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; transition: border-color .2s, transform .2s; }
+  .menu-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .menu-card-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; margin-bottom: .3rem; }
+  .menu-card-price { color: var(--accent); font-weight: 600; font-size: 1rem; margin-bottom: .5rem; }
+  .menu-card-qty { font-size: .83rem; color: var(--muted); margin-bottom: 1rem; }
+  .qty-control { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+  .qty-btn { width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+  .qty-btn:hover { background: var(--border); }
+  .qty-display { min-width: 28px; text-align: center; font-weight: 600; }
+
+  /* ── TOKEN CARD ── */
+  .token-display { text-align: center; padding: 2rem; }
+  .token-number { font-family: 'Syne', sans-serif; font-size: 5rem; font-weight: 800; color: var(--accent); line-height: 1; }
+  .token-label { color: var(--muted); margin-top: .3rem; font-size: .9rem; }
+
+  /* ── MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; background: #0008; display: none; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; width: 100%; max-width: 480px; }
+  .modal h3 { margin-bottom: 1.2rem; font-size: 1.4rem; color: var(--accent); }
+  .modal-actions { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1.5rem; }
+
+  /* ── STATUS SELECT ── */
+  select.form-control { appearance: none; }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+  .empty-icon { font-size: 2.5rem; margin-bottom: .5rem; }
+
+  /* ── TOKEN STATUS PAGE ── */
+  .token-status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 1rem; }
+  .token-cell { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; text-align: center; transition: all .3s; }
+  .token-cell.ready { border-color: var(--green); box-shadow: 0 0 20px #22c55e22; }
+  .token-cell-num { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; }
+  .token-cell-name { font-size: .78rem; color: var(--muted); margin: .2rem 0 .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── REFRESH INFO ── */
+  .refresh-bar { background: #f5a62311; border: 1px solid #f5a62333; border-radius: 8px; padding: .5rem 1rem; font-size: .82rem; color: var(--accent); margin-bottom: 1rem; display: flex; align-items: center; gap: .5rem; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .sidebar { display: none; }
+    .content { padding: 1rem; }
+    .navbar { padding: .75rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="screen-landing" class="screen active">
+  <div class="landing-logo">🍽️</div>
+  <h1 class="landing-title">Smart Canteen</h1>
+  <p class="landing-sub">Pre-book meals · Auto tokens · Real-time status</p>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="showScreen('screen-student-login')">👨‍🎓 Student Portal</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-admin-login')">🔐 Admin Panel</button>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="screen-admin-login" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2>Admin Login</h2>
+      <p>Access the canteen management panel</p>
+      <div id="admin-login-alert"></div>
+      <div class="form-group">
+        <label>Username</label>
+        <input id="admin-username" class="form-control" type="text" placeholder="admin">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="admin-password" class="form-control" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="adminLogin()">Login</button>
+      <div class="auth-links"><a onclick="showScreen('screen-landing')">← Back to Home</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT LOGIN -->
+<div id="screen-student-login" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2>Student Login</h2>
+      <p>Login to book your meals</p>
+      <div id="student-login-alert"></div>
+      <div class="form-group">
+        <label>Email</label>
+        <input id="student-email" class="form-control" type="email" placeholder="you@college.edu">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="student-password" class="form-control" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="studentLogin()">Login</button>
+      <div class="auth-links">
+        Don't have an account? <a onclick="showScreen('screen-student-register')">Register</a><br>
+        <a onclick="showScreen('screen-landing')" style="margin-top:.5rem;display:inline-block">← Back to Home</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT REGISTER -->
+<div id="screen-student-register" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2>Register</h2>
+      <p>Create your student account</p>
+      <div id="student-reg-alert"></div>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input id="reg-name" class="form-control" type="text" placeholder="John Doe">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input id="reg-email" class="form-control" type="email" placeholder="you@college.edu">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="reg-password" class="form-control" type="password" placeholder="Min. 6 characters">
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="studentRegister()">Create Account</button>
+      <div class="auth-links">Already have an account? <a onclick="showScreen('screen-student-login')">Login</a></div>
+    </div>
+  </div>
+</div>
+
+<!--  ADMIN DASHBOARD -->
+<div id="screen-admin" class="screen">
+  <nav class="navbar">
+    <span class="nav-brand">🍽️ Canteen Admin</span>
+    <span class="nav-user">Welcome, Admin</span>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+  </nav>
+  <div class="main-layout">
+    <aside class="sidebar">
+      <div class="sidebar-item active" onclick="adminNav('dashboard',this)"><span class="sidebar-icon">📊</span> Dashboard</div>
+      <div class="sidebar-item" onclick="adminNav('menu',this)"><span class="sidebar-icon">🍱</span> Menu</div>
+      <div class="sidebar-item" onclick="adminNav('orders',this)"><span class="sidebar-icon">🎟️</span> Orders</div>
+    </aside>
+    <main class="content">
+      <!-- Dashboard -->
+      <div id="admin-panel-dashboard" class="panel active">
+        <div class="panel-header"><h2 class="panel-title">Dashboard</h2></div>
+        <div class="stats-row" id="admin-stats"></div>
+        <div class="card">
+          <h3 style="margin-bottom:1rem;font-size:1.1rem">Recent Orders</h3>
+          <div class="table-wrap" id="admin-recent-orders"></div>
+        </div>
+      </div>
+      <!-- Menu -->
+      <div id="admin-panel-menu" class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Today's Menu</h2>
+          <button class="btn btn-primary btn-sm" onclick="openAddMenuModal()">+ Add Item</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Actions</th></tr></thead>
+            <tbody id="admin-menu-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Orders -->
+      <div id="admin-panel-orders" class="panel">
+        <div class="panel-header"><h2 class="panel-title">All Orders</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Token</th><th>Student</th><th>Item</th><th>Qty</th><th>Status</th></tr></thead>
+            <tbody id="admin-orders-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!--  STUDENT DASHBOARD -->
+<div id="screen-student" class="screen">
+  <nav class="navbar">
+    <span class="nav-brand">🍽️ Smart Canteen</span>
+    <span class="nav-user" id="student-nav-name"></span>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+  </nav>
+  <div class="main-layout">
+    <aside class="sidebar">
+      <div class="sidebar-item active" onclick="studentNav('menu',this)"><span class="sidebar-icon">🍱</span> Today's Menu</div>
+      <div class="sidebar-item" onclick="studentNav('tokens',this)"><span class="sidebar-icon">🎟️</span> My Tokens</div>
+      <div class="sidebar-item" onclick="studentNav('status',this)"><span class="sidebar-icon">📡</span> Token Status</div>
+    </aside>
+    <main class="content">
+      <!-- Today's Menu -->
+      <div id="student-panel-menu" class="panel active">
+        <div class="panel-header"><h2 class="panel-title">Today's Menu</h2></div>
+        <div id="student-menu-grid" class="menu-grid"></div>
+      </div>
+      <!-- My Tokens -->
+      <div id="student-panel-tokens" class="panel">
+        <div class="panel-header"><h2 class="panel-title">My Tokens</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Token #</th><th>Item</th><th>Qty</th><th>Status</th><th>Booked At</th></tr></thead>
+            <tbody id="student-tokens-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Status Board -->
+      <div id="student-panel-status" class="panel">
+        <div class="panel-header"><h2 class="panel-title">Live Token Status</h2></div>
+        <div class="refresh-bar">🔄 Auto-refreshes every 5 seconds &nbsp;|&nbsp; <span id="countdown">5</span>s</div>
+        <div id="token-status-grid" class="token-status-grid"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL: Add/Edit Menu Item -->
+<div class="modal-overlay" id="menu-modal">
+  <div class="modal">
+    <h3 id="menu-modal-title">Add Menu Item</h3>
+    <div class="form-group">
+      <label>Item Name</label>
+      <input id="menu-item-name" class="form-control" type="text" placeholder="e.g. Chicken Biryani">
+    </div>
+    <div class="form-group">
+      <label>Price (₹)</label>
+      <input id="menu-item-price" class="form-control" type="number" min="1" placeholder="50">
+    </div>
+    <div class="form-group">
+      <label>Quantity Available</label>
+      <input id="menu-item-qty" class="form-control" type="number" min="1" placeholder="50">
+    </div>
+    <input type="hidden" id="menu-edit-id">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('menu-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMenuItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Order Confirm -->
+<div class="modal-overlay" id="order-modal">
+  <div class="modal">
+    <h3>Confirm Order</h3>
+    <div id="order-modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('order-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmOrder()">Book & Get Token 🎟️</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Token Success  -->
+<div class="modal-overlay" id="token-success-modal">
+  <div class="modal" style="text-align:center">
+    <div style="font-size:3rem;margin-bottom:.5rem">🎉</div>
+    <h3>Token Booked!</h3>
+    <div class="token-display">
+      <div class="token-number" id="success-token-num"></div>
+      <div class="token-label">Your Token Number</div>
+    </div>
+    <p style="color:var(--muted);font-size:.9rem;margin:.5rem 0 1.5rem" id="success-token-detail"></p>
+    <button class="btn btn-primary" onclick="closeModal('token-success-modal')">Done</button>
+  </div>
+</div>
+
+<script>
+
+//  DATABASE (localStorage-backed)
+
+
+const DB = {
+  get: k => JSON.parse(localStorage.getItem('cntn_'+k) || 'null'),
+  set: (k,v) => localStorage.setItem('cntn_'+k, JSON.stringify(v)),
+};
+
+function initDB() {
+  if (!DB.get('admin')) {
+    // Hash passwords simply (not cryptographic - for demo)
+    DB.set('admin', [{ id:1, username:'admin', password: simpleHash('admin123') }]);
+  }
+  if (!DB.get('students')) DB.set('students', []);
+  if (!DB.get('menu')) DB.set('menu', []);
+  if (!DB.get('orders')) DB.set('orders', []);
+  if (!DB.get('token_counter')) DB.set('token_counter', { date:'', count:0 });
+}
+
+// Simple deterministic hash for demo (not secure, just for UX)
+function simpleHash(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return 'h_' + Math.abs(hash).toString(36);
+}
+
+function today() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function nextToken() {
+  let c = DB.get('token_counter');
+  const t = today();
+  if (c.date !== t) { c = { date:t, count:0 }; }
+  c.count++;
+  DB.set('token_counter', c);
+  return c.count;
+}
+
+//  SESSION
+
+let session = { role:null, user:null };
+
+//  NAVIGATION
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function adminNav(panel, el) {
+  document.querySelectorAll('#screen-admin .sidebar-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#screen-admin .panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('admin-panel-'+panel).classList.add('active');
+  if (panel==='dashboard') renderAdminDashboard();
+  if (panel==='menu') renderAdminMenu();
+  if (panel==='orders') renderAdminOrders();
+}
+
+function studentNav(panel, el) {
+  document.querySelectorAll('#screen-student .sidebar-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#screen-student .panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('student-panel-'+panel).classList.add('active');
+  if (panel==='menu') renderStudentMenu();
+  if (panel==='tokens') renderStudentTokens();
+  if (panel==='status') { renderStatusBoard(); startStatusRefresh(); }
+  else stopStatusRefresh();
+}
+
+//  AUTH
+
+function adminLogin() {
+  const u = document.getElementById('admin-username').value.trim();
+  const p = document.getElementById('admin-password').value;
+  const admins = DB.get('admin');
+  const found = admins.find(a => a.username===u && a.password===simpleHash(p));
+  if (found) {
+    session = { role:'admin', user:found };
+    showScreen('screen-admin');
+    renderAdminDashboard();
+  } else {
+    showAlert('admin-login-alert', 'Invalid username or password', 'error');
+  }
+}
+
+function studentLogin() {
+  const e = document.getElementById('student-email').value.trim().toLowerCase();
+  const p = document.getElementById('student-password').value;
+  const students = DB.get('students');
+  const found = students.find(s => s.email===e && s.password===simpleHash(p));
+  if (found) {
+    session = { role:'student', user:found };
+    document.getElementById('student-nav-name').textContent = '👋 '+found.name;
+    showScreen('screen-student');
+    renderStudentMenu();
+  } else {
+    showAlert('student-login-alert', 'Invalid email or password', 'error');
+  }
+}
+
+function studentRegister() {
+  const name  = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('reg-password').value;
+  if (!name||!email||!pass) return showAlert('student-reg-alert','All fields required','error');
+  if (pass.length<6) return showAlert('student-reg-alert','Password must be at least 6 characters','error');
+  const students = DB.get('students');
+  if (students.find(s=>s.email===email)) return showAlert('student-reg-alert','Email already registered','error');
+  const id = Date.now();
+  students.push({ id, name, email, password:simpleHash(pass) });
+  DB.set('students', students);
+  showAlert('student-reg-alert','Account created! Please login.','success');
+  setTimeout(()=>showScreen('screen-student-login'), 1200);
+}
+
+function logout() {
+  session = { role:null, user:null };
+  stopStatusRefresh();
+  showScreen('screen-landing');
+}
+
+function showAlert(elId, msg, type) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  setTimeout(()=>{ el.innerHTML=''; }, 3500);
+}
+
+
+//  MODAL HELPERS
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+//  ADMIN: DASHBOARD
+
+function renderAdminDashboard() {
+  fetch('/orders')
+    .then(res => res.json())
+    .then(orders => {
+      const menu     = DB.get('menu') || [];
+      const students = DB.get('students') || [];
+
+      document.getElementById('admin-stats').innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-value">${orders.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Menu Items</div><div class="stat-value">${menu.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Students</div><div class="stat-value">${students.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value">${orders.filter(o=>o.status==='Waiting'||o.status==='Preparing').length}</div></div>
+      `;
+
+      const recent = orders.slice(0, 8);
+      if (!recent.length) {
+        document.getElementById('admin-recent-orders').innerHTML =
+          '<div class="empty"><div class="empty-icon">📋</div>No orders yet</div>';
+        return;
+      }
+      document.getElementById('admin-recent-orders').innerHTML = `
+        <table>
+          <thead><tr><th>Token</th><th>Student</th><th>Item</th><th>Qty</th><th>Status</th></tr></thead>
+          <tbody>${recent.map(o=>`
+            <tr>
+              <td><strong>#${o.token}</strong></td>
+              <td>${o.student}</td>
+              <td>${o.item}</td>
+              <td>${o.qty}</td>
+              <td>${statusBadge(o.status)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    })
+    .catch(() => {
+      document.getElementById('admin-recent-orders').innerHTML =
+        '<div class="empty">Could not load orders from server.</div>';
+    });
+}
+
+//  ADMIN: MENU
+
+function renderAdminMenu() {
+  const tbody = document.getElementById('admin-menu-table');
+  tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Loading…</td></tr>';
+  fetch('/menu')
+    .then(res => res.json())
+    .then(menu => {
+      if (!menu.length) {
+        tbody.innerHTML = '<tr><td colspan="4"><div class="empty"><div class="empty-icon">🍽️</div>No menu items yet</div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = menu.map(m => `
+        <tr>
+          <td><strong>${m.item}</strong></td>
+          <td>₹${m.price}</td>
+          <td>${m.qty}</td>
+          <td style="display:flex;gap:.5rem">
+            <button class="btn btn-secondary btn-sm" onclick="openEditMenu(${m.id},'${m.item}',${m.price},${m.qty})">✏️ Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteMenuItem(${m.id})">🗑️</button>
+          </td>
+        </tr>`).join('');
+    })
+    .catch(() => {
+      tbody.innerHTML = '<tr><td colspan="4"><div class="empty">Could not load menu from server.</div></td></tr>';
+    });
+}
+
+function openAddMenuModal() {
+  document.getElementById('menu-modal-title').textContent = 'Add Menu Item';
+  document.getElementById('menu-item-name').value = '';
+  document.getElementById('menu-item-price').value = '';
+  document.getElementById('menu-item-qty').value = '';
+  document.getElementById('menu-edit-id').value = '';
+  openModal('menu-modal');
+}
+
+function openEditMenu(id, name, price, qty) {
+  document.getElementById('menu-modal-title').textContent = 'Edit Menu Item';
+  document.getElementById('menu-item-name').value  = name;
+  document.getElementById('menu-item-price').value = price;
+  document.getElementById('menu-item-qty').value   = qty;
+  document.getElementById('menu-edit-id').value    = id;
+  openModal('menu-modal');
+}
+
+function saveMenuItem() {
+  const name  = document.getElementById('menu-item-name').value.trim();
+  const price = parseFloat(document.getElementById('menu-item-price').value);
+  const qty   = parseInt(document.getElementById('menu-item-qty').value);
+  const editId = document.getElementById('menu-edit-id').value;
+
+  if (!name || isNaN(price) || isNaN(qty) || price <= 0 || qty <= 0) {
+    return alert('Please fill all fields with valid values.');
+  }
+
+  const method = editId ? 'PUT' : 'POST';
+  const url    = editId ? `/menu/${editId}` : '/menu';
+
+  fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ item: name, price, qty })
+  })
+  .then(res => {
+    if (!res.ok) throw new Error('Save failed');
+    closeModal('menu-modal');
+    renderAdminMenu();
+  })
+  .catch(() => alert('Could not save item. Make sure the server is running.'));
+}
+
+function deleteMenuItem(id) {
+  if (!confirm('Delete this menu item?')) return;
+  fetch(`/menu/${id}`, { method: 'DELETE' })
+    .then(res => {
+      if (!res.ok) throw new Error();
+      renderAdminMenu();
+    })
+    .catch(() => alert('Could not delete item.'));
+}
+
+
+//  ADMIN: ORDERS
+
+function renderAdminOrders() {
+  const tbody = document.getElementById('admin-orders-table');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted)">Loading…</td></tr>';
+
+  fetch('/orders')
+    .then(res => res.json())
+    .then(orders => {
+      if (!orders.length) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="empty-icon">🎟️</div>No orders yet</div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = orders.map(o => `
+        <tr>
+          <td><strong>#${o.token}</strong></td>
+          <td>${o.student}</td>
+          <td>${o.item}</td>
+          <td>${o.qty}</td>
+          <td>
+            <select class="form-control" style="padding:.3rem .6rem;font-size:.82rem" onchange="updateOrderStatus(${o.id},this.value)">
+              ${['Waiting','Preparing','Ready','Collected'].map(s=>`<option ${o.status===s?'selected':''} value="${s}">${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>`).join('');
+    })
+    .catch(() => {
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty">Could not load orders from server.</div></td></tr>';
+    });
+}
+
+function updateOrderStatus(id, status) {
+  fetch(`/orders/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  })
+  .then(() => renderAdminOrders())   // refresh table from backend
+  .catch(() => {});
+}
+
+//  STUDENT: MENU
+
+const cart = {}; // menuId -> qty
+
+function renderStudentMenu() {
+  const grid = document.getElementById('student-menu-grid');
+  grid.innerHTML = '<div class="empty" style="grid-column:1/-1;color:var(--muted)">Loading menu…</div>';
+  fetch('/menu')
+    .then(res => res.json())
+    .then(menu => {
+      if (!menu.length) {
+        grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🍽️</div>No items on the menu yet</div>';
+        return;
+      }
+      grid.innerHTML = menu.map(item => `
+        <div class="menu-card">
+          <div class="menu-card-name">${item.item}</div>
+          <div class="menu-card-price">₹${item.price}</div>
+          <div class="menu-card-qty">Available: ${item.qty}</div>
+          <div class="qty-control">
+            <button class="qty-btn" onclick="changeQty(${item.id},-1,${item.qty})">−</button>
+            <span class="qty-display" id="qty-${item.id}">${cart[item.id]||0}</span>
+            <button class="qty-btn" onclick="changeQty(${item.id},1,${item.qty})">+</button>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="addToCart(${item.id},'${item.item}',${item.price})">Add to Cart</button>
+        </div>`).join('');
+    })
+    .catch(() => {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">Could not load menu from server.</div>';
+    });
+}
+
+function changeQty(menuId, delta, max) {
+  cart[menuId] = Math.max(0, Math.min(max, (cart[menuId]||0) + delta));
+  const el = document.getElementById('qty-'+menuId);
+  if (el) el.textContent = cart[menuId];
+}
+
+let pendingOrder = null;
+function openOrderModal(menuId) {
+  const qty = Math.max(1, cart[menuId] || 1);
+  fetch('/menu')
+    .then(res => res.json())
+    .then(menu => {
+      const item = menu.find(m => m.id === menuId);
+      if (!item) return;
+      pendingOrder = { menuId, qty, item };
+      document.getElementById('order-modal-body').innerHTML = `
+        <div class="card" style="background:var(--surface2)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:.5rem">
+            <strong>${item.item}</strong>
+            <span>₹${item.price} × ${qty}</span>
+          </div>
+          <div style="text-align:right;font-size:1.2rem;font-weight:700;color:var(--accent)">Total: ₹${item.price * qty}</div>
+        </div>`;
+      openModal('order-modal');
+    });
+}
+
+function confirmOrder() {
+
+fetch("/order", {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        student: session.user.name,
+        item: pendingOrder.item.item,
+        qty: pendingOrder.qty
+    })
+})
+.then(res => res.json())
+.then(data => {
+
+    const token = data.token;
+
+    document.getElementById("success-token-num").textContent =
+        "#" + token;
+
+    openModal("token-success-modal");
+
+});
+
+}
+
+
+//  STUDENT: MY TOKENS
+
+function renderStudentTokens() {
+  const tbody = document.getElementById('student-tokens-table');
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Loading…</td></tr>';
+
+  fetch('/orders')
+    .then(res => res.json())
+    .then(orders => {
+      // Filter only this student's orders by name
+      const mine = orders.filter(o => o.student === session.user.name);
+      if (!mine.length) {
+        tbody.innerHTML = '<tr><td colspan="5"><div class="empty"><div class="empty-icon">🎟️</div>No tokens booked yet</div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = mine.map(o => `
+        <tr>
+          <td><strong>#${o.token}</strong></td>
+          <td>${o.item}</td>
+          <td>${o.qty}</td>
+          <td>${statusBadge(o.status)}</td>
+          <td>${o.created_at || '—'}</td>
+        </tr>`).join('');
+    })
+    .catch(() => {
+      tbody.innerHTML = '<tr><td colspan="5"><div class="empty">Could not load tokens from server.</div></td></tr>';
+    });
+}
+
+//  STATUS BOARD (auto-refresh)
+
+let statusInterval = null, countdownInterval = null, countdownVal = 5;
+
+function renderStatusBoard() {
+  fetch("/orders")
+    .then(res => res.json())
+    .then(data => {
+      const grid = document.getElementById("token-status-grid");
+      if (!data.length) {
+        grid.innerHTML = "<div class='empty'><div class='empty-icon'>📡</div>No active tokens today</div>";
+        return;
+      }
+      grid.innerHTML = data.map(o => `
+        <div class="token-cell ${o.status === 'Ready' ? 'ready' : ''}">
+          <div class="token-cell-num">#${o.token}</div>
+          <div class="token-cell-name">${o.item}</div>
+          <div>${statusBadge(o.status)}</div>
+        </div>`).join("");
+    })
+    .catch(() => {
+      document.getElementById("token-status-grid").innerHTML =
+        "<div class='empty'>Could not load status. Is the server running?</div>";
+    });
+}
+
+function startStatusRefresh() {
+  stopStatusRefresh();
+  countdownVal = 5;
+  document.getElementById('countdown').textContent = 5;
+  countdownInterval = setInterval(()=>{
+    countdownVal--;
+    document.getElementById('countdown').textContent = countdownVal;
+    if (countdownVal<=0) { countdownVal=5; renderStatusBoard(); }
+  },1000);
+}
+
+function stopStatusRefresh() {
+  clearInterval(statusInterval);
+  clearInterval(countdownInterval);
+}
+
+//  HELPERS
+
+function statusBadge(s) {
+  const cls = { Waiting:'waiting', Preparing:'preparing', Ready:'ready', Collected:'collected' }[s] || 'waiting';
+  return `<span class="badge badge-${cls}">${s}</span>`;
+}
+function statusColor(s) {
+  return { Waiting:'#fbbf24', Preparing:'#60a5fa', Ready:'#4ade80', Collected:'#9ca3af' }[s] || '#f0f0f4';
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay=>{
+  overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.classList.remove('open'); });
+});
+
+// Enter key on login
+['admin-password','student-password'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') { if(id.startsWith('admin')) adminLogin(); else studentLogin(); }});
+});
+
+//  SEED DEMO DATA (first run)
+
+function seedDemoMenu() {
+  const menu = DB.get('menu');
+  const hasToday = menu.some(m=>m.date===today());
+  if (!hasToday) {
+    const items = [
+      { item_name:'Chicken Biryani', price:80, quantity:30 },
+      { item_name:'Veg Thali', price:50, quantity:40 },
+      { item_name:'Egg Fried Rice', price:60, quantity:25 },
+      { item_name:'Paneer Butter Masala', price:70, quantity:20 },
+      { item_name:'Cold Coffee', price:30, quantity:50 },
+      { item_name:'Samosa (2pc)', price:20, quantity:60 },
+    ];
+    items.forEach(i=>menu.push({ id:Date.now()+Math.random(), date:today(), ...i }));
+    DB.set('menu', menu);
+  }
+}
+
+//  BOOT
+
+initDB();
+seedDemoMenu();
+</script>
+</body>
+</html>
